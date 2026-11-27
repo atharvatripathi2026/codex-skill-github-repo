@@ -272,7 +272,24 @@ def main():
     if 'business_data' in data:
         results['unit_economics'] = calculate_unit_economics(data['business_data'])
     
-    results['viability'] = assess_viability(data)
+    scoring_data = dict(data)
+    if 'market_data' in data:
+        market_data = data['market_data']
+        market = {key: market_data[key] for key in ('growth_rate',) if key in market_data}
+        if 'tam' in market_data:
+            market['size'] = market_data['tam']
+        elif 'current_market_size' in market_data:
+            market['size'] = market_data['current_market_size']
+        if market:
+            scoring_data.setdefault('market', market)
+        if 'competition_level' in market_data:
+            scoring_data.setdefault('competition', {'level': market_data['competition_level']})
+
+    unit_economics = results.get('unit_economics', {})
+    if {'ltv_cac_ratio', 'payback_period_months'} & unit_economics.keys():
+        scoring_data.setdefault('unit_economics', unit_economics)
+
+    results['viability'] = assess_viability(scoring_data)
     
     # Generate report
     report = generate_markdown_report({**data, **results})
